@@ -1,0 +1,447 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electrostatics - Physics Notes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: url('https://images.unsplash.com/photo-1507413245164-6160d8298b31?ixlib=rb-4.0.3&auto=format&fit=crop&w=828&q=80') no-repeat center center fixed;
+            background-size: cover;
+            color: #f4f4f4;
+            line-height: 1.6;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 50, 0.7);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 100%;
+            width: 100%;
+            padding: 15px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: #1a1a40;
+            padding: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8em;
+            color: #ffd700;
+            text-align: center;
+        }
+
+        nav {
+            margin-top: 10px;
+            text-align: center;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        nav a {
+            color: #f4f4f4;
+            text-decoration: none;
+            margin: 5px 10px;
+            font-size: 0.9em;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: #87ceeb;
+        }
+
+        section {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        section h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6em;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        section h3 {
+            font-size: 1.3em;
+            color: #1a1a40;
+            margin-top: 15px;
+        }
+
+        section p, section li {
+            font-size: 0.95em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .formula {
+            color: #87ceeb;
+            font-family: 'Poppins', monospace;
+            font-size: 1em;
+            background: #f0f8ff;
+            padding: 8px;
+            border-radius: 5px;
+            display: block;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        .result {
+            color: #32cd32;
+            font-weight: bold;
+        }
+
+        .watermark {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.7em;
+            color: rgba(0, 0, 0, 0.3);
+            font-family: 'Poppins', sans-serif;
+        }
+
+        img, svg {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 15px auto;
+            border-radius: 5px;
+        }
+
+        .example {
+            background: #e6f3fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        footer {
+            background: #1a1a40;
+            padding: 20px;
+            text-align: center;
+            color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        footer a {
+            display: flex;
+            align-items: center;
+            color: #f4f4f4;
+            text-decoration: none;
+            font-size: 0.9em;
+            margin: 0 10px;
+            transition: color 0.3s;
+        }
+
+        footer a:hover {
+            color: #87ceeb;
+        }
+
+        footer img {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @media (max-width: 576px) {
+            header h1 {
+                font-size: 1.5em;
+            }
+
+            nav a {
+                font-size: 0.8em;
+                margin: 5px;
+            }
+
+            section {
+                padding: 15px;
+            }
+
+            section h2 {
+                font-size: 1.4em;
+            }
+
+            section h3 {
+                font-size: 1.1em;
+            }
+
+            section p, section li {
+                font-size: 0.9em;
+            }
+
+            footer {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            footer a {
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <header>
+        <h1>Electrostatics - Physics Notes</h1>
+        <nav>
+            <a href="#introduction">Introduction</a>
+            <a href="#gauss-law">Gauss' Law</a>
+            <a href="#electric-field">Electric Field</a>
+            <a href="#potential-energy">Potential Energy</a>
+            <a href="#equipotential">Equipotential Surfaces</a>
+            <a href="#conductors">Conductors</a>
+            <a href="#dielectrics">Dielectrics</a>
+            <a href="#capacitors">Capacitors</a>
+            <a href="#van-de-graaff">Van de Graaff</a>
+            <a href="#exercises">Exercises</a>
+        </nav>
+    </header>
+    <div class="container">
+        <section id="introduction">
+            <h2>8.1 Introduction</h2>
+            <p>Electrostatics is the study of electric charges at rest. In class XI, we learned about <strong>Gauss' Law</strong>, which connects electric charges to their electric fields. It helps calculate electric fields for symmetric charge distributions.</p>
+            <p><span class="formula">Gauss' Law: φ = ∮ E⃗ · dS⃗ = q / ε₀</span></p>
+            <p><strong>Explanation:</strong> The electric flux (<span class="formula">φ</span>) through a closed surface equals the charge (<span class="formula">q</span>) inside divided by the permittivity of free space (<span class="formula">ε₀</span>). This law simplifies finding the electric field for symmetrical setups.</p>
+            <h3>Steps to Use Gauss' Law:</h3>
+            <ol>
+                <li>Identify the charge distribution (e.g., spherical, cylindrical).</li>
+                <li>Choose a Gaussian surface with the same symmetry.</li>
+                <li>Calculate the flux through the surface.</li>
+                <li>Use Gauss' Law to find the electric field <span class="formula">E</span>.</li>
+            </ol>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="gauss-law">
+            <h2>8.2 Application of Gauss' Law</h2>
+            <h3>Electric Field of a Charged Spherical Shell</h3>
+            <p>A spherical shell has uniform surface charge density <span class="formula">σ (C/m²)</span>. Total charge is <span class="formula">q = σ × 4πR²</span>.</p>
+            <p><strong>Derivation:</strong></p>
+            <p>Choose a Gaussian sphere of radius <span class="formula">r</span> concentric with the shell. The electric field <span class="formula">E</span> is radial and constant due to symmetry.</p>
+            <p>Flux through a small area <span class="formula">ds</span>: <span class="formula">E⃗ · dS⃗ = E ds</span> (since <span class="formula">cosθ = 1</span>).</p>
+            <p>Total flux: <span class="formula">φ = E × 4πr²</span>.</p>
+            <p>Gauss' Law: <span class="formula">φ = q / ε₀</span>.</p>
+            <p>Equate: <span class="formula">E × 4πr² = q / ε₀</span>.</p>
+            <p><span class="result">E = q / (4πε₀r²)</span>.</p>
+            <p>Substitute <span class="formula">q = σ × 4πR²</span>: <span class="result">E = σR² / (ε₀r²)</span>.</p>
+            <p><strong>Cases:</strong></p>
+            <ul>
+                <li>On the surface (<span class="formula">r = R</span>): <span class="result">E = σ / ε₀</span>.</li>
+                <li>Inside the sphere: <span class="result">E = 0</span> (no charge inside).</li>
+            </ul>
+            <img src="https://via.placeholder.com/300x200?text=Fig+8.1+Spherical+Shell" alt="Charged Spherical Shell">
+            <div class="example">
+                <h3>Example 8.1: Spherical Shell</h3>
+                <p>A sphere (R = 10 cm) has 1 μC charge. Find E at: (i) 30 cm, (ii) surface, (iii) 5 cm.</p>
+                <p><strong>Solution:</strong> Given <span class="formula">q = 10⁻⁶ C</span>, <span class="formula">k = 9 × 10⁹ Nm²/C²</span>.</p>
+                <p>(i) At <span class="formula">r = 0.3 m</span>: <span class="formula">E = (9 × 10⁹ × 10⁻⁶) / (0.3)² = 10⁵ N/C</span>.</p>
+                <p>(ii) At <span class="formula">r = 0.1 m</span>: <span class="formula">E = (9 × 10⁹ × 10⁻⁶) / (0.1)² = 9 × 10⁵ N/C</span>.</p>
+                <p>(iii) Inside: <span class="result">E = 0</span>.</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="electric-field">
+            <h2>8.2.2 Electric Field of a Charged Wire</h2>
+            <p>For a long wire with linear charge density <span class="formula">λ (C/m)</span>, use a cylindrical Gaussian surface.</p>
+            <p><strong>Derivation:</strong></p>
+            <p>Flux: <span class="formula">φ = E × 2πrl</span>.</p>
+            <p>Gauss' Law: <span class="formula">φ = λl / ε₀</span>.</p>
+            <p>Equate: <span class="formula">E × 2πrl = λl / ε₀</span>.</p>
+            <p><span class="result">E = λ / (2πε₀r)</span>.</p>
+            <img src="https://via.placeholder.com/300x200?text=Fig+8.3+Charged+Wire" alt="Charged Wire">
+            <div class="example">
+                <h3>Example 8.2: Charged Wire</h3>
+                <p>A 2 m wire has 3 μC charge. Find: (i) charge density, (ii) E at 1.5 m.</p>
+                <p><strong>Solution:</strong></p>
+                <p>(i) <span class="formula">λ = (3 × 10⁻⁶) / 2 = 1.5 × 10⁻⁶ C/m</span>.</p>
+                <p>(ii) <span class="formula">E = (1.5 × 10⁻⁶) / (2 × 3.142 × 8.85 × 10⁻¹² × 1.5) = 1.798 × 10⁴ N/C</span>.</p>
+            </div>
+            <h3>8.2.3 Charged Plane Sheet</h3>
+            <p>For a plane sheet with <span class="formula">σ</span>, the field is perpendicular.</p>
+            <p><strong>Derivation:</strong></p>
+            <p>Flux: <span class="formula">φ = 2EA</span>.</p>
+            <p>Gauss' Law: <span class="formula">φ = σA / ε₀</span>.</p>
+            <p><span class="result">E = σ / (2ε₀)</span>.</p>
+            <div class="example">
+                <h3>Example 8.3: Plane Sheet</h3>
+                <p><span class="formula">σ = 3 × 10⁻⁶ C/m²</span>. Find E.</p>
+                <p><span class="result">E = (3 × 10⁻⁶) / (2 × 8.85 × 10⁻¹²) = 1.695 × 10⁵ N/C</span>.</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="potential-energy">
+            <h2>8.3 Electric Potential and Potential Energy</h2>
+            <p><strong>Potential Energy:</strong> Work done to arrange charges against electrostatic forces.</p>
+            <p><span class="formula">U = (1 / (4πε₀)) × (q₁q₂ / r)</span>.</p>
+            <p><strong>Units:</strong> Joule (J), electron volt (eV) = <span class="formula">1.6 × 10⁻¹⁹ J</span>.</p>
+            <h3>Electric Potential</h3>
+            <p><span class="formula">V = (1 / (4πε₀)) × (q / r)</span>.</p>
+            <div class="example">
+                <h3>Example 8.6: Potential at Center of Charged Ring</h3>
+                <p>A ring (R = 10 cm) has 250 μC. Find V at the center.</p>
+                <p><span class="result">V = (9 × 10⁹ × 250 × 10⁻⁶) / 0.1 = 2.25 × 10⁷ V</span>.</p>
+            </div>
+            <div class="example">
+                <h3>Example 8.8: Zero Potential Point</h3>
+                <p>Charges 5 × 10⁻⁸ C and -3 × 10⁻⁸ C are 16 cm apart. Find where V = 0.</p>
+                <p><strong>Solution:</strong> Let the point be x cm from 5 × 10⁻⁸ C. Then: <span class="formula">(5 × 10⁻⁸ / x) = (3 × 10⁻⁸ / (16 - x))</span>. Solving gives <span class="result">x = 10 cm</span>.</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="equipotential">
+            <h2>8.5 Equipotential Surfaces</h2>
+            <p>Surfaces where potential is constant. No work is done moving a charge on them.</p>
+            <p><span class="formula">W = E dx cosθ = 0</span> (since <span class="formula">θ = 90°</span>).</p>
+            <img src="https://via.placeholder.com/300x200?text=Fig+8.10+Equipotential+Surfaces" alt="Equipotential Surfaces">
+            <div class="example">
+                <h3>Example 8.9: Suspended Particle</h3>
+                <p>A particle (q = -1.6 × 10⁻¹⁹ C) is suspended between plates 10 cm apart with 4000 V. Find its mass.</p>
+                <p><strong>Solution:</strong></p>
+                <p><span class="formula">E = 4000 / 0.1 = 4 × 10⁴ V/m</span>.</p>
+                <p><span class="formula">m = (qE) / g = (1.6 × 10⁻¹⁹ × 4 × 10⁴) / 9.8 = 6.53 × 10⁻¹⁶ kg</span>.</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="conductors">
+            <h2>8.7 Conductors and Electrostatic Shielding</h2>
+            <p>Conductors have zero net field inside, constant potential, and charges only on the surface.</p>
+            <p><strong>Electrostatic Shielding:</strong> A hollow conductor blocks external fields (E = 0 inside).</p>
+            <img src="https://via.placeholder.com/300x200?text=Fig+8.15+Faraday+Cage" alt="Faraday Cage">
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="dielectrics">
+            <h2>8.8 Dielectrics</h2>
+            <p>Dielectrics are insulators that polarize in an electric field. Examples: glass, water, mica.</p>
+            <p><strong>Polar Dielectrics:</strong> Have permanent dipole moments (e.g., water, HCl).</p>
+            <p><strong>Non-Polar Dielectrics:</strong> Develop dipoles in an external field.</p>
+            <img src="https://via.placeholder.com/300x200?text=Fig+8.18+Polar+Molecules" alt="Polar Molecules">
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="capacitors">
+            <h2>8.9 Capacitors and Capacitance</h2>
+            <p><span class="formula">C = Q / V</span>.</p>
+            <p><strong>Parallel Plate Capacitor:</strong> <span class="result">C = Aε₀ / d</span> (without dielectric), <span class="result">C = kAε₀ / d</span> (with dielectric).</p>
+            <div class="example">
+                <h3>Example 8.15: Capacitance</h3>
+                <p>Find C when 10⁸ electrons cause 10 V across plates.</p>
+                <p><span class="result">C = (10⁸ × 1.6 × 10⁻¹⁹) / 10 = 1.6 × 10⁻¹² F</span>.</p>
+            </div>
+            <img src="https://via.placeholder.com/300x200?text=Fig+8.24+Parallel+Plate+Capacitor" alt="Parallel Plate Capacitor">
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="van-de-graaff">
+            <h2>8.13 Van de Graaff Generator</h2>
+            <p>Generates high voltages (~10⁷ V) for particle acceleration.</p>
+            <img src="https://via.placeholder.com/300x200?text=Fig+8.33+Van+de+Graaff" alt="Van de Graaff Generator">
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="exercises">
+            <h2>Exercises</h2>
+            <h3>Multiple Choice</h3>
+            <ol>
+                <li><strong>Capacitor plate separation increased:</strong> <span class="result">(D) Constant, increases, decreases</span>.</li>
+            </ol>
+            <h3>Short Answer</h3>
+            <ol>
+                <li><strong>Work above dipole:</strong> Zero (equipotential plane).</li>
+            </ol>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+    </div>
+    <footer>
+        <a href="https://www.instagram.com/scie.nceanimator?utm_source=ig_web_button_share_sheet&igsh=MTllNWU1bmtydTJ3MQ==">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Instagram_icon.png/2048px-Instagram_icon.png" alt="Instagram Logo"> Instagram
+        </a>
+        <a href="https://whatsapp.com/channel/0029Vb5vGJp59PwYUO6GIn3G">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/2048px-WhatsApp.svg.png" alt="WhatsApp Logo"> WhatsApp
+        </a>
+        <a href="https://youtube.com/@meme__1004?si=IIrX5mtiv8hwpaTt">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/YouTube_full-color_icon_%282017%29.svg/2560px-YouTube_full-color_icon_%282017%29.svg.png" alt="YouTube Logo"> YouTube
+        </a>
+    </footer>
+</body>
+</html>
